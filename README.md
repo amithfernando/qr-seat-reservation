@@ -121,11 +121,19 @@ Behaviour to know:
 
 ## Screenshots
 
+Screenshots of v2.0.0 with a fictional demo event. See the [User Manual](./docs/USER_MANUAL.md) for all pages.
+
 ![Login page screenshot](./docs/images/screenshots/login-page.png)
 Login Page
 
+![Choose your event screenshot](./docs/images/screenshots/select-event.png)
+Choose Your Event
+
 ![Dashboard home screenshot](./docs/images/screenshots/dashboard-home.png)
 Home Page
+
+![Events screenshot](./docs/images/screenshots/events-management.png)
+Manage Events
 
 ![Table management screenshot](./docs/images/screenshots/table-management.png)
 Manage Table
@@ -136,11 +144,21 @@ Manage Reservation
 ![Reservation details screenshot](./docs/images/screenshots/reservation-details.png)
 Reservation Details
 
+![Ticket layout editor screenshot](./docs/images/screenshots/ticket-layout-editor.png)
+Ticket Layout Editor
+
+![Floor layout editor screenshot](./docs/images/screenshots/floor-layout-editor.png)
+Floor Layout Editor
+
 ![Seating layout screenshot](./docs/images/screenshots/seating-layout.png)
 Seating Layout
 
-![Check-in page screenshot](./docs/images/screenshots/check-in-page.png)
-Check-in Page
+![Reports screenshot](./docs/images/screenshots/reports.png)
+Reports & Metrics
+
+<img src="./docs/images/screenshots/check-in-page.png" alt="Check-in page screenshot" width="240"> <img src="./docs/images/screenshots/check-in-valid.png" alt="Check-in result screenshot" width="240">
+
+Check-in Page (phone)
 
 ## Quick Start
 
