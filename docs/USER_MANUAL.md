@@ -1,28 +1,33 @@
 # QR Seat Reservation — User Manual
 
-**Version 1.0 · May 2026**
+**Version 2.0 · December 2026**
 
 ---
 
 ## Table of Contents
 
 1. [Overview](#1-overview)
-2. [Access & Login](#2-access--login)
-3. [Navigation](#3-navigation)
-4. [Dashboard (Home)](#4-dashboard-home)
-5. [Management — Tables](#5-management--tables)
-6. [Management — Sellers](#6-management--sellers)
-7. [Management — Reservations](#7-management--reservations)
-8. [Management — Users](#8-management--users)
-9. [Management — Ticket Categories](#9-management--ticket-categories)
-10. [Management — Settings](#10-management--settings)
-11. [Operations — Check In](#11-operations--check-in)
-12. [Operations — Seating Layout](#12-operations--seating-layout)
-13. [Operations — Reports & Metrics](#13-operations--reports--metrics)
-14. [Roles & Permissions](#14-roles--permissions)
-15. [Typical Workflow (End-to-End)](#15-typical-workflow-end-to-end)
-16. [Troubleshooting](#16-troubleshooting)
-17. [Events (Multiple Campaigns)](#17-events-multiple-campaigns)
+2. [Upgrading to 2.0](#2-upgrading-to-20)
+3. [Access & Login](#3-access--login)
+4. [Choosing an Event](#4-choosing-an-event)
+5. [Navigation](#5-navigation)
+6. [Dashboard (Home)](#6-dashboard-home)
+7. [Management — Events](#7-management--events)
+8. [Management — Reservations](#8-management--reservations)
+9. [Management — Tables](#9-management--tables)
+10. [Management — Sellers & Seller Portal Access](#10-management--sellers--seller-portal-access)
+11. [Management — Users](#11-management--users)
+12. [Tickets — Ticket Categories](#12-tickets--ticket-categories)
+13. [Tickets — Ticket Layout Editor](#13-tickets--ticket-layout-editor)
+14. [Tickets — Settings](#14-tickets--settings)
+15. [Floor — Seating Layout](#15-floor--seating-layout)
+16. [Floor — Floor Layout Editor (Venue Zones)](#16-floor--floor-layout-editor-venue-zones)
+17. [Operations — Check In](#17-operations--check-in)
+18. [Operations — Reports & Metrics](#18-operations--reports--metrics)
+19. [Seller Portal (for sellers)](#19-seller-portal-for-sellers)
+20. [Roles & Permissions](#20-roles--permissions)
+21. [Typical Workflow (End-to-End)](#21-typical-workflow-end-to-end)
+22. [Troubleshooting](#22-troubleshooting)
 
 ---
 
@@ -30,37 +35,82 @@
 
 **QR Seat Reservation** is a web-based event seat reservation and check-in system. It manages:
 
-- Venue tables and seat inventory
-- Ticket sellers and their sales
+- Several events (campaigns) side by side, each with its own data, and an archive of past events
+- Venue tables and seat inventory, plus a floor plan with venue zones (stage, dance floor, bar, …)
+- Ticket categories and prices
+- Ticket sellers, their sales, and a private **seller portal** for each seller
 - Guest reservations with auto-assigned seats
-- QR-coded tickets that are generated and used at the door
-- Real-time check-in via QR scanner or manual ticket lookup
-- Financial and operational reporting
+- QR-coded tickets with a visual ticket layout editor, real previews and ZIP downloads
+- Mobile-first check-in with a camera QR scanner or manual ticket lookup
+- Financial and operational reports with Excel, CSV and PDF exports
 
-The system is designed to work on desktop and mobile browsers. For camera-based QR scanning on iPhone, access the site over **HTTPS**.
+The system is designed for phones first and also works on desktop browsers. Browsers only allow camera access
+over **HTTPS** (or `http://localhost`), so use HTTPS for QR scanning in production.
+
+> The screenshots in this manual were taken from a running v2.0.0 instance with a fictional demo event
+> ("Riverside Charity Gala 2027"). All names in them are made up.
 
 ---
 
-## 2. Access & Login
+## 2. Upgrading to 2.0
+
+> ⚠️ **Back up your database before you start version 2.0 for the first time.**
+
+On its first start, 2.0 runs a one-time **database migration** that converts your data to the multi-event model.
+The migration is **irreversible**: it changes and drops columns, and there is no automatic way back to 1.x.
+If anything goes wrong you can only recover from your backup.
+
+1. Stop the running 1.x application.
+2. Take a full backup, for example: `mysqldump -u <user> -p qr-seat-reservation > backup-before-2.0.sql`.
+3. Start 2.0 and watch the log until the application has started.
+4. Sign in as an admin. All existing data has been assigned to one event named after your current
+   **Settings → Event name**; it stays **ACTIVE** and every existing user is assigned to it.
+5. Open **Tickets → Settings** and the **Ticket Layout Editor** and check that the ticket layout and numbering look right.
+
+Other breaking changes in 2.0: the built-in MCP server has been removed, and the application requires Java 25.
+
+---
+
+## 3. Access & Login
 
 Open your browser and navigate to the application URL (e.g. `https://your-domain.example` or the IP address on port 80/443).
 
-You are taken to the **Login** screen. Enter your username and password, then press **Sign in**.
+You are taken to the **Login** screen. Enter your username and password, then press **Log in**.
 
-| Default Username | Password   | Role      |
-|-----------------|------------|-----------|
-| `admin`         | `password` | ADMIN     |
-| `entrance`      | `password` | ENTRANCE  |
+![Login page](images/screenshots/login-page.png)
+
+On a fresh installation two accounts are created:
+
+| Default Username | Password      | Role      |
+|------------------|---------------|-----------|
+| `admin`          | `admin123`    | ADMIN     |
+| `entrance`       | `entrance123` | ENTRANCE  |
 
 > **Security note:** Change the default passwords immediately after first login via **Management → Users**.
 
-If your credentials are wrong, a red error banner appears. Re-enter and try again.
+If your credentials are wrong, an error message appears. Re-enter and try again.
 
 ---
 
-## 3. Navigation
+## 4. Choosing an Event
 
-After login you choose an event (see section 17). The app uses a dark theme designed for phones first.
+After signing in, every user must **choose an event** before any page opens. There is no default event.
+
+![Choose your event](images/screenshots/select-event.png)
+
+- **Admins** see every event that is not archived (DRAFT and ACTIVE), plus a **Manage events** link.
+- **Other users (e.g. ENTRANCE)** only see the non-archived events **assigned to them** in **Management → Users**.
+  A user with no assignment cannot open any event page.
+
+Tap an event card to open it. The selected event is shown in the top bar; tap the **event chip** (or use
+**Switch event** in the user menu) to pick another one. Archived events are never listed here; admins open them
+from **Management → Events**.
+
+---
+
+## 5. Navigation
+
+The app uses a dark theme designed for phones first.
 
 | Area | Description |
 |------|-------------|
@@ -81,120 +131,100 @@ After login you choose an event (see section 17). The app uses a dark theme desi
 
 **Operations** — Check In, Reports *(ADMIN only)*
 
-### Home dashboard
-
-- **Event card** — name, venue, date countdown, status, occupancy ring and the main actions (Scan tickets, New reservation).
-- **Key figures** — tickets sold, checked in; admins also see money collected and outstanding.
-- **Get this event ready** *(admins, until done)* — checklist: generate tickets, add tables, add sellers, first reservation.
-- **Seat status** and **Ticket inventory** — warns when tickets are running out.
-- **Quick actions**, **Tables** (swipe sideways on phones), **Recent reservations**, and for admins **Sales by category** and **Top sellers**; entrance staff see **Door progress** instead.
-
 ### Signing out
 
 Open the user menu (your initials, top-right) and choose **Sign out**. Confirm in the dialog. The same menu offers **Switch event**.
 
 ---
 
-## 4. Dashboard (Home)
+## 6. Dashboard (Home)
 
-The Home view gives a real-time snapshot of event status.
+The Home view gives a real-time snapshot of the selected event.
 
-### Stat cards — row 1 (entity counts)
+![Dashboard (desktop)](images/screenshots/dashboard-home.png)
 
-| Card | What it shows |
-|------|---------------|
-| Reservations | Total number of reservations in the system |
-| Tables | Total tables configured |
-| Sellers | Total registered sellers |
+| Block | What it shows |
+|-------|---------------|
+| **Event card** | Name, status, countdown ("in 99 days"), venue and date, the **occupancy ring** (reserved seats out of sellable seats) and the main actions **Scan tickets** and **New reservation** |
+| **Key figures** | **Tickets sold** and **Checked in**; admins also see money **Collected** (paid and checked-in tickets) and **Outstanding** (unpaid tickets) |
+| **Seat status** | Available, Reserved, Checked in and Blocked seats as a bar |
+| **Ticket inventory** | Generated, Assigned and Remaining tickets; warns when tickets are running out and counts invitation tickets |
+| **Get this event ready** *(admins, until done)* | Checklist: generate tickets, add tables, add sellers, first reservation |
+| **Quick actions** | Shortcuts to Check in, Seating, Reports, Reservations, Tables, Sellers, Ticket design and Events |
+| **Tables** | One card per table with its seat counts (swipe sideways on phones) |
+| **Recent reservations** | The latest bookings |
+| **Sales by category / Top sellers** *(admins)* | Revenue split; entrance staff see **Door progress** instead |
 
-### Stat cards — row 2 (seat status)
+On a phone the same dashboard is stacked vertically and the bottom tab bar is always visible:
 
-| Card | What it shows |
-|------|---------------|
-| Available seats | Seats that have not yet been reserved |
-| Reserved seats | Seats linked to a reservation (not yet checked in) |
-| Checked-in seats | Seats whose holders have entered the event |
-
-### Quick actions
-
-| Button | Navigates to |
-|--------|--------------|
-| New Reservation | Reservations form |
-| Check In | Check In view |
-| Seating Layout | Visual seat map |
-
-### Recent reservations table
-
-Lists the 10 most recently created reservations with reference number, status, seller, seat count, and description.
+<img src="images/screenshots/dashboard-mobile.png" alt="Dashboard on a phone" width="300">
 
 ---
 
-## 5. Management — Tables
+## 7. Management — Events
 
-> **Role required:** ADMIN
+> **Role required:** ADMIN (menu **Management → Events**)
 
-Tables represent physical seating areas in the venue. Each table contains a number of seats.
+The system can run **several events at the same time** and keeps every previous event. Every event has its own
+settings and ticket template, tickets, ticket categories, tables, seats, floor layout, venue zones, sellers,
+reservations and reports. User logins (admin / entrance) are shared by all events.
 
-### Viewing tables
+![Events](images/screenshots/events-management.png)
 
-All configured tables are listed with: Table name, Description, Total seats, Available, Unavailable, Reserved.
+### Event statuses
 
-Use the **search box** to filter by name or description.
+| Status | Meaning |
+|--------|---------|
+| **DRAFT** | Being prepared. Admins can set it up (tables, sellers, tickets, …). Check-in is not possible. |
+| **ACTIVE** | A running event. Several events can be active at once; check-in works for the event selected after login. |
+| **ARCHIVED** | Finished. **Read-only**: reports and exports stay available; no changes, no check-in. Seller portal links stop working. |
 
-### Adding a table
+Each card shows the status, the badge **Open in your session** for the event you are working on, the date, venue,
+number of tickets and creation time, and the actions **Open**, **Edit** (pencil), **Activate** (drafts) and **Archive**.
 
-1. Click **Add table**.
-2. Fill in the form:
+### Creating an event
 
-   | Field | Description |
-   |-------|-------------|
-   | Table name | Display name (e.g. "Table A1") |
-   | Table description | Optional notes |
-   | Total seats | Total physical seats at this table |
-   | Available seats | Seats that can be reserved (≤ total) |
-   | Unavailable seats | Blocked or unusable seats (e.g. broken) |
+1. Click **New Event**.
+2. Enter **Event name**, **Venue** and **Event date**.
+3. Optionally choose an event to **Copy setup from** and tick what to copy: ticket template & layout settings,
+   ticket categories & prices, tables/seats & floor layout, sellers. Tickets and reservations are never copied.
+   Copied sellers get **new** portal links (same password) — send them the new links.
+4. Click **Create**. The new event starts as a **DRAFT**.
 
-3. Click **Save**.
+![New event dialog](images/screenshots/event-new-dialog.png)
 
-The system auto-creates individual seat records for the table.
+### Preparing and activating an event
 
-### Editing a table
+1. Click **Open** on the draft to work on it (only your own session switches).
+2. Assign the event to the entrance users in **Users** so they can select it.
+3. Generate tickets (**Settings → Tickets**), design the ticket (**Ticket Layout Editor**), add tables and sellers.
+4. Back in **Events**, click **Activate** and type the event name to confirm. Other active events stay active;
+   tick **Also archive the currently active event(s)** if the previous event is over.
 
-Right-click a row in the grid and choose **Edit**. Modify the fields and click **Save**.
+### Viewing a past event
 
-### Deleting a table
+Click **Open** on an archived event to view its reservations, seating and reports (read-only).
+Use **Switch event** in the header to return.
 
-Right-click a row and choose **Delete**. A confirmation dialog prevents accidental deletion.
+### Security notes
 
-> **Note:** Deleting a table that has active reservations will fail. Cancel those reservations first.
-
----
-
-## 6. Management — Sellers
-
-> **Role required:** ADMIN
-
-Sellers are agents or staff responsible for selling tickets. Every reservation must be linked to a seller.
-
-### Adding a seller
-
-1. Click **Add seller**.
-2. Fill in: Name *(required)*, Address, Email, Phone Number, Description.
-3. Click **Save**.
-
-### Editing / Deleting
-
-Right-click a row and choose **Edit** or **Delete**.
-
-Search the seller list with the search box (filters on name, email, address, description).
+- Ticket numbers are unique across **all** events, so a QR code from a previous event is always rejected at a later event.
+- Check-in works only for ACTIVE events, and only for tickets of the event selected in that session. A ticket
+  of another event is shown as "belongs to a different event".
+- Only admins can manage events. Non-admin users can only select events assigned to them, never archived ones.
 
 ---
 
-## 7. Management — Reservations
+## 8. Management — Reservations
 
 > **Role required:** ADMIN
 
 A reservation groups one or more seats together under a single booking reference. Seats are auto-assigned from the selected table.
+
+![Reservations](images/screenshots/reservation-management.png)
+
+The grid shows Reference #, Status, Seller, Description, Table and No. of seats. Type in the search box to filter
+by reference number, seller name, description or status.
 
 ### Creating a reservation
 
@@ -203,350 +233,493 @@ A reservation groups one or more seats together under a single booking reference
 
    | Field | Description |
    |-------|-------------|
-   | Table | Select the table to assign seats from |
+   | Table | The table to assign seats from. The label below shows how many seats are still available |
    | Seller | The seller handling this booking |
    | FULL tickets | Number of full-price seats |
    | HALF tickets | Number of half-price seats |
-   | INVITATION tickets | Complimentary seats (auto-marked PAID, excluded from revenue) |
+   | INVITATION tickets (complimentary) | Free seats — auto-marked PAID, excluded from revenue |
    | Description | Optional note (guest name, group, etc.) |
 
-   The label below the table selector shows how many seats are still available.
+3. Click **Save**. The system auto-assigns available seats from the chosen table, generates a unique reference
+   number and assigns a pre-generated QR ticket to each seat.
 
-3. Click **Save**. The system:
-   - Auto-assigns available seats from the chosen table
-   - Generates a unique reference number
-   - Creates a QR ticket for each seat
+![Create reservation dialog](images/screenshots/reservation-new-dialog.png)
 
-### Viewing reservation details
+### Reservation details
 
-Click any row in the grid to open the details dialog. From here you can:
+Click any row to open the **Reservation details** dialog. It shows the payment summary (e.g. "PAID (4/4 paid)"),
+the booking fields and one row per seat with seat number, ticket type, ticket number, status and buyer name.
 
-- See seat assignments and ticket numbers
-- **Mark as Paid** — changes reservation status to PAID, which enables check-in
-- **Download tickets** — downloads the pre-generated QR ticket image(s) as a ZIP
+![Reservation details](images/screenshots/reservation-details.png)
 
-### Filtering
+From here you can:
 
-Type in the search box to filter by reference number, seller name, description, or status.
+- **Mark ALL as PAID** — confirms payment for every ticket of the booking (a confirmation dialog appears).
+  Single tickets can be marked paid from their row.
+- **View Tickets** — browse the real ticket images one by one, and **Download this ticket**.
+- **Download Tickets** — download all ticket images of the reservation as one **ZIP** file
+  (named after seller, table and number of tickets).
+- **Delete** — remove the reservation and release its seats.
+
+![Ticket preview](images/screenshots/ticket-preview.png)
 
 ### Reservation statuses
 
 | Status | Meaning |
 |--------|---------|
-| PENDING | Created, not yet paid |
+| PAYMENT_PENDING | Created, not yet paid — shown as **NOT PAID** at the door |
 | PAID | Payment confirmed — check-in is enabled |
-| CANCELLED | Cancelled, seats released |
+
+Each ticket (seat) of a reservation also has its own status: PAYMENT_PENDING, PAID or **CHECKED_IN** once the guest has entered.
 
 ---
 
-## 8. Management — Users
+## 9. Management — Tables
+
+> **Role required:** ADMIN
+
+Tables represent physical seating areas in the venue. Each table contains a number of seats.
+
+![Table settings](images/screenshots/table-management.png)
+
+### Viewing tables
+
+All configured tables are listed with: Table name, Description, Total seats, Available, Unavailable, Reserved.
+Use the **search box** to filter by name or description.
+
+### Adding a table
+
+1. Click **Add table**.
+2. Fill in **Table name**, **Table description**, **Total number of seats**, **Number of available seats**
+   (seats that can be reserved) and **Number of unavailable seats** (blocked or unusable seats).
+3. Click **Save**.
+
+The system auto-creates individual seat records for the table. New tables appear on the floor plan, where you
+can drag them into place (see section 16).
+
+### Editing / Deleting
+
+Right-click a row and choose **Edit** or **Delete**. A confirmation dialog prevents accidental deletion.
+
+> **Note:** Deleting a table that has active reservations will fail. Cancel those reservations first.
+
+---
+
+## 10. Management — Sellers & Seller Portal Access
+
+> **Role required:** ADMIN
+
+Sellers are agents or staff responsible for selling tickets. Every reservation must be linked to a seller.
+
+![Seller settings](images/screenshots/seller-management.png)
+
+### Adding a seller
+
+1. Click **Add seller**.
+2. Fill in: Name *(required)*, Address, Email, Phone Number, Description.
+3. Click **Save**.
+
+Right-click a row and choose **Edit** or **Delete**. The search box filters on name, email, address and description.
+
+### Giving a seller portal access
+
+Each seller can get a **private portal link** protected by a **portal password**, where they see their own
+reservations and check-ins (see section 19). The **Seller Portal** column shows **None** or **Active**.
+
+1. Click the key icon in the **Seller Portal** column.
+2. Enter a **New password** and **Confirm password** (at least 4 characters), then click **Set Password**.
+3. The **Portal link** is shown and copied to your clipboard. Send the link and the password to the seller
+   over separate channels.
+
+![Seller portal access dialog](images/screenshots/seller-portal-access.png)
+
+Click **Revoke Access** to disable the link immediately. Setting a new password keeps the link working with the new password.
+Portal links of archived events stop working, and sellers copied into a new event get a new link.
+
+---
+
+## 11. Management — Users
 
 > **Role required:** ADMIN
 
 Manage system login accounts.
 
+![Users](images/screenshots/users-management.png)
+
 ### Adding a user
 
 1. Click **New**.
-2. Enter: Username, New Password, Role, Enabled (checkbox).
+2. Enter: Username, New Password, Role, Enabled (checkbox) and **Assigned events** — the events this user can
+   select after login. Admins can always access all events.
 3. Click **Save**.
 
-### Editing a user
+### Editing / Deleting a user
 
-Click a row to open the edit dialog. You can change the password, role, or enabled status.
-
-### Deleting a user
-
-Open the edit dialog for the user and click **Delete**. Confirmation is required.
+Click a row to open the **Edit user** dialog. You can change the password, role, enabled status and assigned
+events, or click **Delete** (confirmation required). Removing an assignment takes effect immediately for logged-in users.
 
 ### Roles
 
 | Role | Access |
 |------|--------|
-| ADMIN | Full access to all sections |
-| ENTRANCE | Check In and Seating Layout only (no revenue or reports) |
+| ADMIN | Full access to all sections and all events |
+| ENTRANCE | Home, Check In and Seating Layout for the events assigned to them (no revenue or reports) |
 
 ---
 
-## 9. Management — Ticket Categories
+## 12. Tickets — Ticket Categories
 
 > **Role required:** ADMIN
 
-Ticket categories define the price tiers for seats in a reservation.
+Ticket categories define the price tiers for seats in a reservation. Each event has its own categories and prices.
+
+![Ticket categories](images/screenshots/ticket-categories.png)
 
 ### Default categories
 
 | Category | Default price | Notes |
 |----------|--------------|-------|
-| FULL | €25.00 | Standard full-price ticket |
-| HALF | €12.50 | Half-price ticket |
-| INVITATION | €0.00 | Complimentary, excluded from revenue |
-| STAFF | €0.00 | Staff pass |
+| FULL | 1000.00 | Standard full-price ticket — set your own price |
+| HALF | 500.00 | Half-price ticket — set your own price |
+| INVITATION | 0.00 | Complimentary, excluded from revenue |
+| STAFF | 0.00 | Staff pass |
 
 ### Adding a custom category
 
 1. Click **Add Category**.
-2. Fill in: Name, Price (€), Description, Active (toggle).
+2. Fill in: Category Name, Price, Description, Active.
 3. Click **Save**.
 
 ### Editing / Deactivating
 
-Click the pencil icon on any row. Deactivating a category (unchecking **Active**) hides it from reservation forms without deleting it.
+Click the pencil icon on any row to change the price or description. Deactivating a category (unchecking
+**Active**) hides it from reservation forms without deleting it. The bin icon deletes a category.
 
 ---
 
-## 10. Management — Settings
+## 13. Tickets — Ticket Layout Editor
 
 > **Role required:** ADMIN
 
-Settings control event metadata, the visual layout canvas, and QR ticket generation parameters.
+The Ticket Layout Editor is where you design the QR ticket. It shows your ticket background with three
+draggable elements: the **QR code**, the **ticket number** and the **table/seat label**.
 
-### Tab: Event
+![Ticket Layout Editor](images/screenshots/ticket-layout-editor.png)
 
-| Field | Description |
-|-------|-------------|
-| Event name | Printed on QR tickets |
-| Venue | Printed on QR tickets |
+### Designing the ticket
 
-### Tab: Layout
+1. Upload your ticket design (PNG or JPEG) in the **Base image & actions** card.
+2. Drag the QR code, ticket number and table/seat label onto the right place on the ticket. Positions are saved
+   when you drop them. Tick **Snap to grid (5px)** for precise alignment and use the zoom selector (**Fit screen**) to zoom.
+3. Fine-tune in the side panel: QR size (scale) and QR border (quiet zone), ticket number font size and colour,
+   table/seat font size and colour, and **Match X / Match Y to QR** to align text with the QR code.
+4. Enter **Preview sample values** (sample ticket number, table, seat; tick **Preview as Standing ticket** for
+   tickets without a table) to see how the text will look.
+5. Click **Save Layout**.
 
-Controls how the Seating Layout canvas renders:
+### Preview Real Ticket
 
-| Field | Description |
-|-------|-------------|
-| Table size | Pixel width/height of each table block |
-| Seat size | Pixel width/height of each seat circle |
-| No. of columns | How many table columns to display across |
+**Preview Real Ticket** renders a ticket with the same engine that produces the final images, so what you see is
+exactly what guests receive.
 
-### Tab: Ticket & QR
+![Real ticket preview](images/screenshots/ticket-real-preview.png)
 
-Controls QR code positioning on the ticket image:
+### Regenerate All Tickets
 
-| Field | Description |
-|-------|-------------|
-| Font size | Text size on the ticket |
-| QR size | Scale factor for the QR code (1–50) |
-| QR X / QR Y | Position of the QR code on the ticket background image |
-| Text X / Text Y | Position of the ticket text |
-
-### Tab: Ticket Numbering
-
-| Field | Description |
-|-------|-------------|
-| Ticket prefix | Optional prefix (e.g. `EVT-`) |
-| No. of digits | Number of digits in the ticket number |
-| Max no. of tickets | Maximum tickets that can be generated |
-
-### Base image upload
-
-Upload a PNG or JPEG image to use as the ticket background. The QR code and text are overlaid on top of it.
-
-After upload a preview is shown. Click **Save** to commit.
-
-### Generate Tickets button
-
-Triggers pre-generation of QR ticket images for all existing reservations. Use this after changing QR size or position settings to refresh all tickets.
+After changing the layout or the background, click **Regenerate All Tickets** and confirm. This saves the layout and
+re-renders every ticket — unused ones and already reserved ones (with their table/seat). QR codes, ticket numbers and
+status stay the same, so tickets already sent to guests remain valid.
 
 ---
 
-## 11. Operations — Check In
+## 14. Tickets — Settings
 
-> **Role required:** ADMIN or ENTRANCE
+> **Role required:** ADMIN
 
-The Check In view is used at the event entrance to scan guest tickets and mark them as checked in.
+Settings hold the event metadata, the seating layout grid and the ticket numbering.
 
-### Summary badges (top of page)
+![Settings — Tickets tab](images/screenshots/settings.png)
 
-Shows live counts of: Checked-in, Available, Unavailable, Reserved seats.
+| Tab | Fields |
+|-----|--------|
+| **General** | Event name and Venue (printed on tickets and shown in the app) |
+| **Layout** | Table size, Seat size and No. of columns for the **Seating Layout** view |
+| **Ticket Layout** | A shortcut to the **Ticket Layout Editor**, where QR position, font sizes and colours are managed |
+| **Tickets** | Ticket prefix (e.g. `RCG`), No. of digits, Max no. of tickets, plus **Preview Generated Tickets** and **Generate Tickets** |
 
-### Opening the check-in dialog
+### Generating tickets
 
-Click **New checking**. A dialog opens with:
+Tickets are pre-generated so that they can be assigned and downloaded immediately after a booking.
+On the **Tickets** tab, check the prefix and number of digits and click **Generate Tickets**. The summary shows how
+many tickets exist and how many are still available. If unused tickets have an old number format, you are asked
+whether to replace them; tickets already assigned to reservations are never changed.
 
-- **QR scanner** — uses your device camera to scan a ticket QR code
-- **Manual search** — find a ticket by ticket number, table, or seller
-
-When a ticket is recognised, the **Seat details** dialog opens automatically.
-
-### Seat details dialog
-
-| Field | Description |
-|-------|-------------|
-| Ticket # | Unique ticket identifier |
-| Type | Ticket category (FULL, HALF, INVITATION, etc.) |
-| Seller | Who sold this ticket |
-| Table | Table assignment |
-| Seat | Seat number |
-| Status | Current status (PAID, CHECKED_IN, etc.) |
-
-**Check-in** button (red) — marks the seat as CHECKED_IN. Only enabled when the reservation is PAID.
-
-**Undo Check-in** button — appears if the seat is already checked in. Reverts it to PAID status.
-
-**Close** — closes the dialog and resets the scanner.
-
-### Bulk check-in counter
-
-A running counter shows how many seats you have checked in during the current session.
-
-### Recent check-ins list
-
-The lower section of the page shows a grid of recently checked-in seats with timestamp. Click **Refresh** to update it.
-
-### Filter controls
-
-Filter the check-in list by ticket number, table, reservation status, or seller.
-
-### Camera tips
-
-- On **iPhone/iOS**, you must access the app via **HTTPS** for the camera to work.
-- The scanner uses the rear camera by default.
-- If scanning does not start, close and reopen the dialog.
+Click **Save Layout** to save changes on the other tabs.
 
 ---
 
-## 12. Operations — Seating Layout
+## 15. Floor — Seating Layout
 
 > **Role required:** ADMIN or ENTRANCE
 
-A visual canvas showing all tables and their individual seats colour-coded by status.
+A live visual map showing all tables and their individual seats colour-coded by status.
+
+![Seating layout](images/screenshots/seating-layout.png)
 
 ### Seat colour legend
 
 | Colour | Status |
 |--------|--------|
 | Green | Available |
-| Orange / Yellow | Reserved |
-| Red | Checked-in |
+| Red | Reserved |
+| Blue | Checked-in |
 | Grey | Unavailable |
 
-### Downloading the layout
-
-Click **Download Layout** to save the current canvas as a PNG image (timestamped filename).
-
-The canvas is scrollable if the venue is large. The number of columns and tile sizes are configured in **Settings → Layout**.
+Click **Download Layout** to save the current map as a PNG image (timestamped filename).
+The map is arranged as a grid; the number of columns and tile sizes are configured in **Settings → Layout**.
 
 ---
 
-## 13. Operations — Reports & Metrics
+## 16. Floor — Floor Layout Editor (Venue Zones)
 
 > **Role required:** ADMIN
 
-Provides financial summaries and operational statistics.
+The Floor Layout Editor is a floor plan of the venue. It shows the tables with their seats (coloured by status) and
+**venue zones** such as the stage, dance floor or bar.
 
-### Metric cards
+![Floor Layout Editor](images/screenshots/floor-layout-editor.png)
 
-**Financial Metrics**
+### Arranging the floor
 
-| Metric | Description |
-|--------|-------------|
-| Total Revenue (Paid) | Sum of all ticket prices for PAID reservations |
-| Tickets Sold (Paid) | Count of paid (non-complimentary) tickets |
-| Complimentary (INVITATION) | Count of INVITATION-type tickets checked in |
-| Avg Ticket Price | Average price per paid ticket |
+- **Drag tables and zones** directly on the canvas to reposition them. Positions are saved when you drop them.
+- Click **Download PNG** to export the floor plan.
 
-**Analytical Dashboard**
+### Venue zones
 
-Shows seat occupancy, check-in rate, and category-level breakdowns.
-
-### Seller breakdowns
-
-- **Seller Sales** — total tickets sold per seller
-- **Seller Check-ins** — how many of each seller's tickets have been checked in
-
-### Excel exports
-
-All four export buttons generate `.xlsx` files for download:
-
-| Button | Contents |
-|--------|----------|
-| Ticket List | All tickets with seat, table, seller, price, status |
-| Seller Sales | Ticket counts and revenue per seller |
-| Check-in List | All checked-in seats with timestamp |
-| Seller Check-ins | Check-in counts per seller |
-
-Click **Refresh Metrics** to reload all figures from the database.
+1. Click **Add Zone** (or click a zone in the list to edit it).
+2. In **Zone Details**, enter a **Label**, choose a **Type** — Stage, Dance Floor, Bar, Standing or Custom — and set
+   **X**, **Y**, **Width**, **Height**, **Rotation (°)** and **Colour (hex)**.
+3. Click **Save Zone**. **Delete** removes the zone, **Clear** empties the form.
 
 ---
 
-## 14. Roles & Permissions
+## 17. Operations — Check In
+
+> **Role required:** ADMIN or ENTRANCE
+
+The Check In view is used at the entrance to scan guest tickets and mark them as checked in. It is designed for
+a phone held in one hand.
+
+<img src="images/screenshots/check-in-page.png" alt="Check-in page with the camera scanner" width="300">
+
+### Top of the page
+
+- **Summary counters** — Checked in, Paid (not arrived) and Unpaid tickets for the selected event.
+- **Scan ticket** card — the live camera scanner. The badge counts check-ins made **on this device**. Use
+  **Start camera / Stop camera** and **Flip** (switch between back and front camera).
+- **Manual entry** — type a ticket number (or part of it) and press **Find**. If several tickets match, tap the right one.
+- **Find by table or seller** — list tickets by table or seller.
+- **Recent check-ins** — the latest check-ins with a filter box; tap the refresh icon to reload.
+
+### Result cards
+
+When a ticket is scanned or found, a result card slides up. It shows the ticket number, **Table** and **Seat**,
+type, seller and buyer, and — for group bookings — all tickets of the **same booking** as chips.
+
+| Result | Meaning | Actions |
+|--------|---------|---------|
+| **VALID — PAID** (green) | Ready to check in | **CHECK IN**, or **Check in all N paid tickets** of the booking |
+| **ALREADY CHECKED IN** (grey) | Ticket was used, with the entry time | **Undo check-in** |
+| **NOT PAID** (orange) | Reservation is not paid | Admins: **Mark paid & check in**. Entrance staff: send the guest to the organiser |
+| **NOT VALID** (red) | Unknown ticket, never sold, or a ticket of a different event | — |
+
+Every card has **Next ticket**, which closes it and returns to the scanner.
+
+<p>
+<img src="images/screenshots/check-in-valid.png" alt="VALID — PAID" width="220">
+<img src="images/screenshots/check-in-already-checked-in.png" alt="ALREADY CHECKED IN" width="220">
+<img src="images/screenshots/check-in-not-paid.png" alt="NOT PAID" width="220">
+<img src="images/screenshots/check-in-not-valid.png" alt="NOT VALID" width="220">
+</p>
+
+### Undoing a check-in
+
+Mistakes can be reversed: open the ticket, tap **Undo check-in** and confirm. The ticket is marked as not arrived (PAID) again.
+
+<img src="images/screenshots/check-in-undo-confirm.png" alt="Undo check-in confirmation" width="300">
+
+### Behaviour to know
+
+- The same code held in front of the camera is not re-processed for a few seconds, and a ticket just checked in on
+  this device is ignored for 8 seconds, so guests don't see a false "already checked in".
+- Status is reloaded on every scan, so check-ins made at other gates are always visible.
+
+### Camera tips
+
+- Browsers only allow camera access over **HTTPS** (or `http://localhost`).
+- If the camera is blocked, allow it in the browser's site settings and tap **Try again**. If no camera is available,
+  type the ticket number instead.
+- The camera stops automatically when the page is hidden and restarts when you return.
+
+---
+
+## 18. Operations — Reports & Metrics
+
+> **Role required:** ADMIN
+
+Provides financial summaries, operational statistics and exports for the selected event. Click **Refresh** to
+reload all figures.
+
+![Reports & Metrics](images/screenshots/reports.png)
+
+### Metric cards
+
+| Section | Contents |
+|---------|----------|
+| **Financial Metrics** | Total revenue, tickets sold, complimentary (INVITATION) tickets, average ticket price |
+| **Analytical Dashboard** | Checked-in tickets, check-in rate, available seats, revenue per paid ticket |
+| **Revenue by Category** | Tickets, revenue and share per ticket category |
+| **Seat Metrics** | Total, occupied and unavailable seats, occupancy |
+| **Reservation Metrics** | Reservation counts by status |
+
+### Downloads (Excel · CSV · PDF)
+
+Each report can be downloaded as **Excel**, **CSV** or **PDF**:
+
+| Report | Contents |
+|--------|----------|
+| Ticket List | Every reserved ticket with seat, category, price and status |
+| Seller Sales | Per-seller totals and every ticket they sold |
+| Check-in List | All checked-in tickets, newest first |
+| Seller Check-ins | Per-seller arrivals and checked-in tickets |
+
+![Report downloads and seller sales](images/screenshots/reports-exports.png)
+
+### Seller sections
+
+- **Tickets Sold by Seller** — reserved, paid and unpaid tickets and revenue per seller. Tap a seller to see the ticket numbers.
+- **Seller Check-ins** — arrivals out of paid tickets per seller, with a progress bar.
+- **Checked-In Tickets** — every checked-in ticket, newest first, with a search box.
+
+![Seller sales and check-ins](images/screenshots/reports-sellers.png)
+
+---
+
+## 19. Seller Portal (for sellers)
+
+Sellers don't need a login account. An admin sends them a **private portal link** and a **portal password**
+(see section 10).
+
+1. Open the portal link in any browser.
+2. Enter the portal password and click **View My Tickets**.
+
+![Seller portal login](images/screenshots/seller-portal-login.png)
+
+The portal shows the seller's own figures — reservations, total seats, paid reservations and checked-in
+seats — and a list of their reservations with status, seats, description and check-ins (e.g. "2 / 4 in").
+Click **Logout** when done.
+
+![Seller portal view](images/screenshots/seller-portal-view.png)
+
+The portal is read-only. A link stops working when the admin revokes it or when the event is archived; the
+message "This portal link is invalid or has been revoked" is shown.
+
+---
+
+## 20. Roles & Permissions
 
 | Feature | ADMIN | ENTRANCE |
 |---------|-------|----------|
-| Home dashboard | ✅ | ✅ |
-| Tables | ✅ | ❌ |
-| Sellers | ✅ | ❌ |
+| Choose event | All non-archived events | Assigned events only |
+| Home dashboard | ✅ (with money figures) | ✅ (door progress) |
+| Events | ✅ | ❌ |
 | Reservations | ✅ | ❌ |
+| Tables | ✅ | ❌ |
+| Sellers & portal access | ✅ | ❌ |
 | Users | ✅ | ❌ |
 | Ticket Categories | ✅ | ❌ |
+| Ticket Layout Editor | ✅ | ❌ |
 | Settings | ✅ | ❌ |
-| Check In | ✅ | ✅ |
 | Seating Layout | ✅ | ✅ |
+| Floor Layout Editor | ✅ | ❌ |
+| Check In | ✅ (incl. Mark paid & check in) | ✅ |
 | Reports & Metrics | ✅ | ❌ |
 
 ---
 
-## 15. Typical Workflow (End-to-End)
-
-Below is the recommended sequence from setup to event day.
+## 21. Typical Workflow (End-to-End)
 
 ### Before the event
 
-1. **Create tables** — Management → Tables. Add each seating area with its total and available seat count.
-2. **Create sellers** — Management → Sellers. Add every agent who will sell tickets.
-3. **Configure ticket categories** — Management → Ticket Categories. Adjust prices to match your event.
-4. **Upload ticket background image** — Management → Settings → Base image. Upload your branded ticket design.
-5. **Configure QR position** — Settings → Ticket & QR tab. Adjust `QR X`, `QR Y`, `Text X`, `Text Y` until the preview looks right. Save.
-6. **Click Generate Tickets** — pre-generates QR images so they are ready to download immediately after booking.
+1. **Create the event** — Management → Events → **New Event** (optionally copy the setup of a previous event), then **Open** it.
+2. **Generate tickets** — Settings → Tickets: check the prefix, then **Generate Tickets**.
+3. **Design the ticket** — Ticket Layout Editor: upload your ticket background, drag the QR code, ticket number and
+   table/seat label into place, check **Preview Real Ticket**, then **Save Layout**.
+4. **Create tables** — Management → Tables. Then arrange them and add venue zones in the **Floor Layout Editor**.
+5. **Configure ticket categories** — Ticket Categories. Set the prices for your event.
+6. **Create sellers** — Management → Sellers. Give each seller portal access if they should follow their sales.
+7. **Assign entrance users** — Management → Users → Assigned events.
+8. **Activate the event** — Management → Events → **Activate**.
 
 ### Taking reservations
 
-7. Open **Management → Reservations** → **New reservation**.
-8. Select the table and seller, enter ticket counts (FULL / HALF / INVITATION).
-9. Save. A reference number is created automatically.
-10. Open the reservation row, click **Mark as Paid** once payment is received.
-11. Click **Download tickets** to get the QR ticket image(s) to print or send to the guest.
+9. Open **Management → Reservations** → **New reservation**.
+10. Select the table and seller, enter ticket counts (FULL / HALF / INVITATION) and save.
+11. Open the reservation and click **Mark ALL as PAID** once payment is received.
+12. Click **Download Tickets** to get the QR tickets as a ZIP to print or send to the guest.
 
 ### On event day
 
-12. Staff open **Operations → Check In** on their device (phone or tablet).
-13. Click **New checking**, scan the guest's QR code, and click **Check-in**.
-14. The counter and recent list update in real time.
-15. Use **Operations → Seating Layout** for a live bird's-eye view of the venue.
+13. Staff sign in on their phones, choose the event and open **Check In** (the **Scan** tab).
+14. Scan the guest's QR code and tap **CHECK IN** (or **Check in all** for a group).
+15. Use **Seating Layout** for a live bird's-eye view of the venue.
 
 ### After the event
 
-16. Go to **Operations → Reports & Metrics**.
-17. Click **Refresh Metrics** for final totals.
-18. Export Excel reports as needed.
+16. Go to **Reports & Metrics**, click **Refresh** for final totals and download the reports you need.
+17. Archive the event in **Management → Events**. It stays available read-only.
 
 ---
 
-## 16. Troubleshooting
+## 22. Troubleshooting
 
-### Camera does not start (iOS/iPhone)
+### Camera does not start
 
-**Cause:** iOS Safari requires HTTPS for camera access.
+**Cause:** Browsers require HTTPS for camera access, or camera permission was denied.
 
-**Fix:** Access the app via `https://` (not `http://`). If using a custom domain, ensure the SSL certificate is valid.
+**Fix:** Access the app via `https://` (not `http://`), allow the camera in the browser's site settings and tap
+**Try again**. You can always type the ticket number instead.
 
 ### QR code not scanning on iPhone
 
 **Cause:** iOS camera is strict about the QR code quiet zone (white border).
 
-**Fix:** Go to **Settings → Ticket & QR**, increase the QR size or check that the ticket background leaves enough white space around the QR area. Re-generate tickets after saving.
+**Fix:** In the **Ticket Layout Editor**, increase the QR size or the QR border, and make sure the ticket background
+leaves enough white space around the QR area. Then click **Regenerate All Tickets**.
 
-### "Check-in allowed only when reservation is PAID" message
+### Result card shows NOT PAID
 
-**Fix:** Go to **Reservations**, find the reservation, and click **Mark as Paid** before attempting check-in.
+**Fix:** Admins can tap **Mark paid & check in**. Otherwise go to **Reservations**, open the reservation and click
+**Mark ALL as PAID**.
+
+### Result card shows "belongs to a different event"
+
+**Fix:** The ticket is for another event. Check that you selected the right event (event chip in the top bar).
 
 ### Reservation creation fails — "No seats available"
 
 **Fix:** Either choose a different table, or go to **Tables** and add more seats to the existing table.
 
-### Tickets not downloading
+### Tickets not downloading or showing an old design
 
-**Fix:** Click **Generate Tickets** in Settings to pre-generate ticket images, then retry the download from the Reservations view.
+**Fix:** Generate tickets in **Settings → Tickets** and click **Regenerate All Tickets** in the Ticket Layout Editor
+after changing the design, then retry the download from the Reservations view.
+
+### I can't choose any event after login
+
+**Cause:** Your user has no assigned events, or the event was archived.
+
+**Fix:** Ask an admin to assign the event to you in **Management → Users**.
 
 ### Page shows "Access denied"
 
@@ -560,64 +733,12 @@ Below is the recommended sequence from setup to event day.
 
 **Fix:** Cancel all associated reservations before deleting.
 
+### Seller says the portal link doesn't work
+
+**Cause:** The access was revoked, the event was archived, or the seller has an old link from a copied event.
+
+**Fix:** Open **Sellers**, click the key icon and set a password again, then send the link shown.
+
 ---
 
 *For technical operations (Docker deployment, database backup/restore, SSL configuration), see the project's* `README.md` *and* `docs/` *folder.*
-
----
-
-## 17. Events (Multiple Campaigns)
-
-> **Role required:** ADMIN (menu **Management → Events**)
-
-The system can run **several events at the same time** and keeps every previous event. Every event has its own settings and ticket
-template, tickets, ticket categories, tables, seats, floor layout, sellers, reservations and reports. User logins
-(admin / entrance) are shared by all events.
-
-### Event statuses
-
-| Status | Meaning |
-|--------|---------|
-| **DRAFT** | Being prepared. Admins can set it up (tables, sellers, tickets, …). Check-in is not possible. |
-| **ACTIVE** | A running event. Several events can be active at once; check-in works for the event selected after login. |
-| **ARCHIVED** | Finished. **Read-only**: reports and exports stay available; no changes, no check-in. Seller portal links stop working. |
-
-### Selecting an event after login
-
-After signing in, every user must **select an event** before any page opens. The list shows:
-
-- **Admins:** all events that are not archived.
-- **Other users (e.g. ENTRANCE):** only the non-archived events **assigned to them** in **Management → Users**
-  (field *Assigned events*). A user with no assignment cannot open any event page.
-
-Archived events are never listed here. The selected event is shown in the header; use **Switch event** to pick
-another one. Removing an assignment or archiving an event takes effect immediately for logged-in users.
-
-### Starting the next event
-
-1. Take a database backup.
-2. **Events → New Event**: enter name, venue and date. Optionally choose an event to **copy setup from** and tick what
-   to copy: ticket template & layout settings, ticket categories & prices, tables/seats & floor layout, sellers.
-   Tickets and reservations are never copied. Copied sellers get **new** portal links (same password) — send them the
-   new links.
-3. Click **Open** on the new draft to work on it (only your own session switches).
-   Assign the event to the entrance users in **Users** so they can select it.
-4. Adjust **Settings** (check the ticket prefix), generate tickets, prepare tables and sellers.
-5. Back in **Events**, click **Activate** on the draft and type its name to confirm. Other active events stay active;
-   tick **Also archive the currently active event(s)** if the previous event is over.
-
-### Viewing a past event
-
-Admins: click **Open** on an archived event in **Events** to view its reservations, seating and reports (read-only).
-Use **Switch event** in the header to return.
-
-### Security notes
-
-- Ticket numbers are unique across **all** events, so a QR code from a previous event is always rejected at a later event.
-- Check-in works only for ACTIVE events, and only for tickets of the event selected in that session. A ticket
-  of another event is shown as "belongs to a different event".
-- Only admins can manage events. Non-admin users can only select events assigned to them, never archived ones.
-- There is no default event: every session must explicitly select an event it is allowed to access.
-- On the first start after the upgrade, all existing data is automatically assigned to an event named after the
-  current Settings event name, which stays ACTIVE, and all existing users are assigned to it (one time only).
-
